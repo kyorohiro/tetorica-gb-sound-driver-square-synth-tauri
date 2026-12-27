@@ -383,11 +383,13 @@ async function check(engine){
     assert.equal(await page.textContent('#projectPath'),'/tables/vibrato/steady.vib');
     await page.click('#backToSequence');
     // Let Monaco resolve the definition before clicking, as when following an underlined link.
-    await page.keyboard.down('ControlOrMeta');
+    // Monaco checks the browser UA. Playwright WebKit identifies as Mac even on Linux CI.
+    const linkModifier=await page.evaluate(()=>navigator.userAgent.includes('Macintosh')?'Meta':'Control');
+    await page.keyboard.down(linkModifier);
     try{
       await page.locator('#projectEditor .view-line').getByText('lead',{exact:true}).first().hover();
       await page.locator('#projectEditor .goto-definition-link').filter({hasText:'lead'}).first().click();
-    }finally{await page.keyboard.up('ControlOrMeta');}
+    }finally{await page.keyboard.up(linkModifier);}
     await page.waitForSelector('#backToSequence');
     assert.equal(await page.textContent('#projectPath'),'/tables/volume/lead.vol');
     assert(await page.isVisible('#projectText'));
