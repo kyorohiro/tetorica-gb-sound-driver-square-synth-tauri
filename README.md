@@ -35,7 +35,8 @@ Run Build Desktop manually or push a v-prefixed tag. The workflow tests the fron
 
 For macOS install both Rust Apple targets and the Developer ID Application certificate.
 Set APPLE_SIGNING_IDENTITY, APPLE_TEAM_ID, APPLE_ID and APPLE_PASSWORD in the local signing environment.
-Set NOTARY_PROFILE to the name of a notarytool Keychain profile for the same team.
+For DMG submission, optionally set NOTARY_PROFILE to a notarytool Keychain profile for the same team. Otherwise the script uses the Apple credentials above.
+Run `./deploy_mac.sh --notarize-only` to process the two existing signed DMGs for the current version without rebuilding. Stapling updates the files in place. Images with valid tickets skip submission.
 Run `./deploy_mac.sh` for Apple Silicon and Intel. Only distribute images after all signature, notarization, stapling and Gatekeeper checks succeed. Never publish debug or unsigned builds.
 
 ## Sources and licenses
