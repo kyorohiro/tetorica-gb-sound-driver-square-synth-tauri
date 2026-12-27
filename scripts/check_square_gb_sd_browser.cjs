@@ -204,7 +204,7 @@ async function check(engine){
     await page.click('[aria-controls=projectKeyboard]');
     const board=page.locator('#projectKeyboard');
     assert.equal(await board.locator('.key').count(),36);
-    assert.match(await board.locator('select option:checked').textContent(),/NOTE .*PLAY/);
+    assert.match(await board.locator('select[aria-label="Note source"] option:checked').textContent(),/NOTE .*PLAY/);
     await page.evaluate(()=>window.good=false);
     await page.keyboard.down('a');
     await page.waitForFunction(()=>window.good&&document.querySelector('#projectKeyboard output').textContent.startsWith('MIDI'));
@@ -517,8 +517,9 @@ async function check(engine){
     await page.waitForFunction(()=>document.querySelector('#effectNoise').textContent.includes('hit.sfx'));
     await page.click('[aria-controls=projectSourceView]');
     await page.click('#projectStop');
-    assert.deepEqual(await page.locator('#projectExamples option').allTextContents(),['Examples…','/examples/sfx-noise.js','/examples/square-gb.js']);
-    await page.selectOption('#projectExamples','/examples/square-gb.js');
+    assert.equal(await page.locator('#projectExamples').count(),0);
+    await page.click('[aria-controls=projectCode]');
+    await page.selectOption('#codeExample','/examples/square-gb.js');
     await page.waitForSelector('#codeEditor .monaco-editor');
     const scriptText=()=>page.evaluate(()=>monaco.editor.getModel(monaco.Uri.parse('file:///project/index.js')).getValue());
     const original=await scriptText();
