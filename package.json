@@ -1,0 +1,21 @@
+{
+  "name": "tetorica-gb-sound-driver-square-synth-tauri",
+  "version": "0.1.10",
+  "private": true,
+  "scripts": {
+    "dev": "tauri dev --no-dev-server",
+    "build": "tauri build",
+    "import:release": "node scripts/release.mjs",
+    "test": "node scripts/release.mjs --check",
+    "test:browser": "node scripts/check_square_gb_sd_browser.cjs",
+    "tauri": "tauri",
+    "icons": "node scripts/generate-icons.mjs",
+    "record:edits": "node scripts/release.mjs --record-local-changes",
+    "test:native": "cargo run --locked --manifest-path src-tauri/Cargo.toml --example smoke"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "2.11.5",
+    "playwright": "1.63.0"
+  },
+  "license": "BSD-3-Clause"
+}
