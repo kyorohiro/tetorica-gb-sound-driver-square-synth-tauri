@@ -382,7 +382,12 @@ async function check(engine){
     await page.waitForSelector('#backToSequence');
     assert.equal(await page.textContent('#projectPath'),'/tables/vibrato/steady.vib');
     await page.click('#backToSequence');
-    await page.locator('#projectEditor .view-line').getByText('lead').first().click({modifiers:['ControlOrMeta']});
+    // Let Monaco resolve the definition before clicking, as when following an underlined link.
+    await page.keyboard.down('ControlOrMeta');
+    try{
+      await page.locator('#projectEditor .view-line').getByText('lead',{exact:true}).first().hover();
+      await page.locator('#projectEditor .goto-definition-link').filter({hasText:'lead'}).first().click();
+    }finally{await page.keyboard.up('ControlOrMeta');}
     await page.waitForSelector('#backToSequence');
     assert.equal(await page.textContent('#projectPath'),'/tables/volume/lead.vol');
     assert(await page.isVisible('#projectText'));
