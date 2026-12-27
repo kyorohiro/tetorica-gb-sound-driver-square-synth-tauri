@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "baseSha256": "43d6712b122d162c2bcc68d31c5fa60ab34c92b0ea4afcae33a8ec84421a6d6a",
+  "baseSha256": "44df72c9e7b8d4135a5bf9ad48df1e93d5e473454f6fcf276b6b5a584a668aa6",
   "files": {
-    "synth-square-gb-sd/project/view.js": "a871a270e7385caf68e3e140e4536c51f929e42c3e6482413873df3574728488"
+    "synth-square-gb-sd/project/view.js": "05f07320778bd3880015218974d54bcf6bd2ff164486eccfacd11b06965b7e16"
   }
 }
