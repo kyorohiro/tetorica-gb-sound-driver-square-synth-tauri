@@ -422,7 +422,7 @@ async function check(engine){
     assert(await page.locator('#projectSource').evaluate(d=>d.scrollWidth<=d.clientWidth));
     await page.click('#fromTemplate');
     assert(!await page.isVisible('#projectSource'));
-    assert.equal(await page.inputValue('#projectProfile'),'ffa');
+    assert.equal(await page.inputValue('#projectProfile'),'ffl2-journey');
     await page.fill('#projectName','My Music');
     await page.selectOption('#projectProfile','ffl2');
     await page.click('#newDialog .primary');
