@@ -6,6 +6,26 @@ Game Boy のサウンドドライバーを調べ、自作音色の演奏に生�
 
 リポジトリのルートで `python3 -m http.server 8000 --directory docs` を実行し、[ローカル版](http://localhost:8000/synth-square-gb-sd/) を開く。docs 以下の相対パスで共有モジュールを使用する。配布用にはルートで `node scripts/package_itch_square_gb_sd.mjs 0.1.0` を実行。展開後の手順は ZIP 内の START.txt に記載。
 
+聖剣伝説と Sa・Ga2 の Sequence では、通常は `VOLUME` や `JUMP` を使う。
+`F_VOLUME` や `F_JUMP` は同じ動作で、元の命令バイトを F 系のまま残すための表記。
+対象 CH は Reference で確認できる。[比較と制限](PROBES.md#control-followup)
+
+## Sequence から JavaScript を作る
+
+Project の Files で自作の `.seq` を開き、Sequence の **Convert to JS** を押す。
+同じフォルダーに全 CH を含む `.js` ができ、Code で開く。すでに同名のファイルがあれば
+`-2.js`、`-3.js` と続く。変換時には実行しない。**Run** で再生し、**Stop** で止める。
+変更後は Stop → Run。元の Sequence と JS は別々に編集できる。音色テーブルは同じ Project のものを使う。
+
+- `gb.createSequence(profile, track)` でドライバーと曲番号を指定する。
+- `seq.track(CH1, 0x5000)` は CH1 の先頭アドレスを指定する。元の番地や bounded 指定は維持する。
+- 命令は Reference → Sequence と同じ名前・単位。聖剣伝説と Sa・Ga2 の `NOTE C, 24` は
+  `ch1.NOTE("C", 24);`。Sa・Ga1 と 3 は音高・音長ともに数値コードを使う。
+  `$80` は `0x80`、ラベル定義は `ch1.label("loop");`、参照は `ch1.JUMP("loop");` になる。
+- JS で命令を組み立てたあと、`seq.play();` が全 CH をまとめて開始する。
+  テンポ、HOLD、分岐の処理は Sequence と同じ。無限反復にはドライバーの JUMP を使う。
+  JS の無限ループでは再生開始まで進まない。コメントと再生確認用の Window は引き継がない。
+
 ## Files
 
 ファイルやフォルダーの右クリック、または Shift+F10 でメニューを開く。Escape で閉じる。
@@ -43,6 +63,11 @@ Project の **Reference → Sequencer** で命令を、**Reference → JS** で 
 元の NOTE を削除しても発音時の設定は残る。波形や変調表は Project 内で共有し、表を編集すると次の打鍵に反映される。他の環境に移すときは Project ZIP 全体を使う。[保存形式](SPEC.md#named-instrument) · [再現テスト](PROBES.md#named-instrument)
 
 ## Project → SFX
+
+**Convert to JS** は編集中の効果音を同じフォルダーの JS に書き出し、Code で開く。
+未保存の下書きなら `/sfx/effect.js`、同名のファイルがあれば `-2.js` 以降を使う。
+元のファイルやコメントは変更しない。生成した JS は数値を直接編集して **Run** で試せる。
+試聴用の Repeat は変換しない。未完のデータや構文エラーがある間は変換できない。
 
 **New Project → GBS / ZIP** で[確認した4版](PROBES.md#sfx-import)を開くと、Files → **sfx/** に要求番号順で `001.sfx` から並ぶ。各ファイルをクリックすると CH1 / CH4 の内容を表示する。旧 Project に自動追加はしないので、元の GBS から新規作成する。Project ZIP に取り込んだ効果音も含まれるため、共有時に注意。
 
@@ -138,7 +163,12 @@ await gb.playSfx({
 });
 ```
 
-SFX の duty は NR11 の1バイト全体、frequency は11ビットの周期コード。CH4 は envelope と polynomial の生バイトでも指定できる。ループ命令を使う場合は .sfx を指定する。Code で効果音に置き換えられた音は自動復帰しない。効果音中の同じ CH への打鍵は終了まで保留し、その前に離鍵すると取り消す。
+SFX の duty は NR11 の1バイト全体、frequency は11ビットの周期コード。CH4 は envelope と polynomial の生バイトでも指定できる。NR14 の未使用ビット 3–5 が非ゼロのときだけ、変換時に nr14Unused（0–7）も出力する。
+
+各 CH の配列で、繰り返す行を `{loop: 3}` と `"ENDLOOP"` で囲む。回数は初回を含めて 1–15 または 256。
+聖剣伝説だけは `{loop: "FOREVER"}` も指定できる。停止には Code の Stop を使う。
+`"END"` はその CH の終了命令。Sa・Ga3 のデータでは省略された CH と明示的な END を区別する。
+Code で効果音に置き換えられた音は自動復帰しない。効果音中の同じ CH への打鍵は終了まで保留し、その前に離鍵すると取り消す。
 
 引数を `useSoundChip("gameboy")` にすると DMG Synth の Pulse、Wave、Noise を直接操作できる。
 
@@ -204,7 +234,7 @@ Sa・Ga1・3 で120秒時点に未到達の経路がある曲は、新規取り�
 
 GBS を開くと別 Project に全曲の冒頭120秒で実行された命令と共有表が入る。Files → sequences/ で曲と CH を選択し、Monaco で変更して Play。Project ZIP を開き直せば GBS なしで再生できる。取り込んだデータの扱いには注意する。
 
-- `NOTE 2, 6` の先頭は半音番号 0–11、末尾は長さコード（I は 0–14、III は 0–15）。III の CH4 は `NOISE 2, 6` の先頭でノイズ表を引く。数値は10進、$付きは16進。複数バイトの表アドレスは下位、上位の順。分岐はラベル名。
+- `NOTE 2, 6` の先頭は半音番号 0–11、末尾は長さコード（I / III は 0–15。I の 15 は $4412 の値に依存し、半音 0 との組だけは新たに発音しない `WAIT_0F`。[追試](PROBES.md#opcode-audit)）。III の CH4 は `NOISE 2, 6` の先頭でノイズ表を引く。数値は10進、$付きは16進。複数バイトの表アドレスは下位、上位の順。分岐はラベル名。
 - `LIMIT` は観測範囲の境界。テンポ変更などでここに達すると、未取得の命令を再生せずエラーで停止する。共有表は tables/driver/ の番地と16進バイトを編集できる。[音長とレジスター制御](SPEC.md#legend-apu)
 - **☰ → New Project… → Template** から原本なしでも始められる。I と III の例は合成したテスト音。音程表は平均律から算出し、波形や変調も独自に作成している。
 - Monaco で命令にマウスを重ねると、CH・版に対応した引数と命令の説明が出る。Ctrl+Space で補完。音長コードの候補には tick 数も表示する。Analyzer の Edit copy は II と Adventure 専用。

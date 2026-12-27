@@ -1,15 +1,18 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // TETORICA notation for the fixed-tempo Loop trace subset.
+import {controlOpcode} from './sequence.js';
 import {lengthUnits} from './timing.js';
 
 export const lengths=Array.from({length:13},(_,i)=>lengthUnits(i));
 export const names=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B','C+','C#+'];
 const hex=(n,width=2)=>'$'+n.toString(16).toUpperCase().padStart(width,'0');
 
-export function commands(channel,driver){
+export function commands(channel,driver,profile){
   if(![1,2,3].includes(channel))throw Error('Expected CH1–3');
-  return new Map([
+  const ops=new Map([
     ...(driver&&channel===2?[['TEMPO',[0xe7,'byte']]]:[]),
+    ...(driver&&channel===2&&profile==='ffa'?
+      [['CONTROL_EC',[0xec,'byte']],['CONTROL_FC',[0xfc,'byte']]]:[]),
     ['VOLUME',[0xe0,channel===3?'byte':'word']],
     ['JUMP',[0xe1,'target']],['REPEAT',[0xe2,'target']],['COUNTER',[0xe3,'byte']],
     ['VIBRATO',[0xe4,'word']],
@@ -17,6 +20,11 @@ export function commands(channel,driver){
     ['STEREO',[0xe6,'byte']],['REPEAT2',[0xe9,'target']],['COUNTER2',[0xea,'byte']],
     ['JUMPIF',[0xeb,'byte','target']],['END',[0xff]]
   ]);
+  if(driver)for(const [name,[op,...types]] of [...ops]){
+    if(op>=0xe0&&op<=0xeb&&controlOpcode(op+16,channel,profile)===op)
+      ops.set('F_'+name,[op+16,...types]);
+  }
+  return ops;
 }
 
 function number(token,min,max){
@@ -27,8 +35,8 @@ function number(token,min,max){
   return value;
 }
 
-export function assemble(text,channel,base,lines,{driver=false,resolveTable}={}){
-  const ops=commands(channel,driver);
+export function assemble(text,channel,base,lines,{driver=false,profile,resolveTable}={}){
+  const ops=commands(channel,driver,profile);
   const labels=new Map(),fixups=[],out=[];
   if(!Number.isInteger(base)||base<0||base>65535)throw Error('Invalid start address');
   for(const [index,raw] of text.split(/\r?\n/).entries()){
@@ -76,7 +84,7 @@ export function assemble(text,channel,base,lines,{driver=false,resolveTable}={})
           }else if(type==='byte')out.push(number(token,0,255));
           else{
             const value=type==='word'&&resolveTable&&/^[A-Z_]\w*$/.test(token)
-              ?resolveTable(cmd.toLowerCase(),token):number(token,0,65535);
+              ?resolveTable(cmd.replace(/^F_/,'').toLowerCase(),token):number(token,0,65535);
             out.push(value&255,value>>8);
           }
         });
@@ -95,8 +103,8 @@ export function assemble(text,channel,base,lines,{driver=false,resolveTable}={})
 }
 
 // Linear scan through jumps and END so unreachable data is never silently lost.
-export function toSource(bytes,channel,base,{driver=false}={}){
-  const ops=new Map(Array.from(commands(channel,driver),([cmd,[op,...types]])=>[op,{cmd,types}]));
+export function toSource(bytes,channel,base,{driver=false,profile}={}){
+  const ops=new Map(Array.from(commands(channel,driver,profile),([cmd,[op,...types]])=>[op,{cmd,types}]));
   const rows=new Map(),targets=new Set();
   for(let i=0;i<bytes.length;){
     const pc=base+i,op=bytes[i++],key=op&15;
@@ -124,7 +132,7 @@ export function toSource(bytes,channel,base,{driver=false}={}){
   }
   return Array.from(rows,([pc,cmd])=>{
     const label=targets.has(pc)?'L'+hex(pc,4).slice(1)+':\n':'';
-    const line=cmd.replace(/^(JUMP |JUMPIF \$.., |REPEAT2? )\$([A-F0-9]{4})$/,(_,prefix,addr)=>
+    const line=cmd.replace(/^((?:F_)?(?:JUMP |JUMPIF \$.., |REPEAT2? ))\$([A-F0-9]{4})$/,(_,prefix,addr)=>
       prefix+(rows.has(parseInt(addr,16))?'L':'$')+addr);
     return label+line;
   }).join('\n');

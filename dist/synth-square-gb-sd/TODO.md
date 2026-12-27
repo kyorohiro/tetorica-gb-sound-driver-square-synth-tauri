@@ -1,5 +1,23 @@
 # Square GB SD Synth
 
+## SFX → Code
+
+- [x] CH1 と CH4 の設定、LOOP、ENDLOOP、END を編集可能な gb.playSfx の JS に変換
+- [x] 4版の自作データで変換前後の書き込みとフレーム数を比較。聖剣伝説の無限ループは Stop も確認
+
+## Sequence → Code
+
+- [x] 4版の Project Sequence を全 CH 分の編集可能な JS に変換。元ファイルと既存 JS を保護
+- [x] 自作テンプレートで全 tick の開始時刻と APU 書き込み列を比較。ループ停止とブラウザーからの再変換も確認
+
+## [Opcode の追試](PROBES.md#opcode-audit)
+
+- [x] 4版86曲の命令取得と未定義値の検査を自動化
+- [x] 聖剣伝説 CH2 の EC / FC の書き込み、Sa・Ga1 の音長15と 0F の例外を反映
+- [x] [聖剣伝説の $C1C8 の読み出しと Sa・Ga3 CH2 の FC の処理](PROBES.md#control-followup)を確認。原作者の意図は未確定
+- [x] 聖剣伝説と Sa・Ga2 の E / F を分岐・後続音符・表更新まで比較し、元のバイトを保って編集・再生
+- [x] Sa・Ga2 の全 CH 終了直後の書き込みを Project とストリームに反映
+
 ## 0.1.9 公開後の改善
 
 - [x] Keyboard → Use in Code で保存パスと編集中の音色オブジェクトを選択してコピー

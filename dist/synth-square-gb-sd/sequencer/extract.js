@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import {readTrackStarts} from '../driver/sequence.js';
-import {disassemble} from '../sequence.js';
+import {disassemble,controlOpcode} from '../sequence.js';
 import {assemble,toSource} from '../sequence_text.js';
 
 // Follow both conditional edges, never interpret gaps or table operands as code.
@@ -15,7 +15,7 @@ export function extractChannel(bytes,track,profile,channel){
     const at=offset(pc);
     if(at<112||at>=bytes.length||pc>=0x8000)throw Error('Branch outside GBS payload');
     const row=disassemble(bytes.subarray(at,at+4),channel,profile,1)[0];
-    const op=row.data[0];
+    const op=controlOpcode(row.data[0],channel,profile);
     if(row.name==='UNKNOWN'||(op===0xe7&&channel!==2))throw Error('Unsupported opcode at $'+pc.toString(16));
     for(let i=pc;i<pc+row.data.length;i++){
       if(i>=0x8000||used.has(i))throw Error('Invalid or overlapping instructions');
@@ -39,9 +39,9 @@ export function extractChannel(bytes,track,profile,channel){
   }
   for(const block of blocks){
     const {base,end}=block,raw=bytes.subarray(offset(base),offset(end));
-    block.text=toSource(raw,channel,base,{driver:true});
+    block.text=toSource(raw,channel,base,{driver:true,profile});
     const lines=new Map();
-    const restored=assemble(block.text,channel,base,lines,{driver:true});
+    const restored=assemble(block.text,channel,base,lines,{driver:true,profile});
     if(restored.length!==raw.length||raw.some((b,i)=>b!==restored[i]))throw Error('Byte mismatch');
     block.lines=lines;
   }

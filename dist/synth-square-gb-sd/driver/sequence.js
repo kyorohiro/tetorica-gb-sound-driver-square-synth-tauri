@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-import {songEntry,disassemble} from '../sequence.js';
+import {songEntry,disassemble,controlOpcode} from '../sequence.js';
 import {runLegendSequence} from './legend_sequence.js';
 import {lengthUnits} from '../timing.js';
 
@@ -32,10 +32,17 @@ export function createSequenceClock(bytes,track,profile,listener,programs){
   const tracks=[2,1,3].map(channel=>({channel,pc:starts['ch'+channel],
     units:0,counter:0,second:profile==='ffl2'?10:0,done:false}));
   const events=[];
+  // Observed FFA CH2 latch. No audible use established.
+  let controlC1C8;
   let phase=59,tempo;
-  let call=0;
+  let call=0,finished=false,postludePending=false;
   function step(){
     call++;
+    if(finished){
+      if(postludePending)listener.postlude(call);
+      postludePending=false;
+      return true;
+    }
     for(const t of tracks){
       if(t.done||Math.floor(t.units/2)*256>phase)continue;
       for(let steps=0;;steps++){
@@ -49,7 +56,7 @@ export function createSequenceClock(bytes,track,profile,listener,programs){
         let row;
         try{row=disassemble(code.subarray(offset,offset+4),channel,profile,1)[0];}
         catch(error){fail(error.message);}
-        const op=code[offset],[value,dest]=row.args;
+        const op=controlOpcode(code[offset],channel,profile),[value,dest]=row.args;
         events.push(program?{call,channel,address,instruction:row}:{call,channel,address});
         listener?.command(call,channel,address,op,value,Math.ceil(t.units/2)*256);
         t.pc+=row.data.length;
@@ -58,6 +65,7 @@ export function createSequenceClock(bytes,track,profile,listener,programs){
           break;
         }
         if(op===0xff){t.done=true;break;}
+        if(row.name==='CONTROL_EC'||row.name==='CONTROL_FC')controlC1C8=value;
         if(op===0xe1)t.pc=value;
         if(op===0xe3)t.counter=value;
         if(op===0xea)t.second=value;
@@ -75,13 +83,14 @@ export function createSequenceClock(bytes,track,profile,listener,programs){
       }
     }
     listener?.update(call,phase);
-    const ended=tracks.every(t=>t.done);
-    if(ended&&!listener)return true;
+    finished=tracks.every(t=>t.done);
+    if(finished&&!listener)return true;
+    postludePending=finished&&profile==='ffl2'&&!!listener?.postlude;
     if(tempo===undefined)throw Error('Missing initial CH2 tempo');
     phase+=tempo;
-    return ended;
+    return finished&&!postludePending;
   }
-  return {slot:starts.slot,events,step};
+  return {slot:starts.slot,events,step,get controlC1C8(){return controlC1C8;}};
 }
 
 // Compare only after the independent pass. INIT is call zero.

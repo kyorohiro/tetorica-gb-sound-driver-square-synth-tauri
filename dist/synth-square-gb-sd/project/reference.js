@@ -5,6 +5,9 @@ import {example} from './code_examples.js';
 export const apiGroups=[
   ['square-gb · Sound driver',[
     ['const gb = await useSoundChip("square-gb")','Use the active Project driver. CH1 and CH2 are Pulse, CH3 is Wave. Only Sa・Ga 3 supports CH4 Noise notes.'],
+    ['const seq = gb.createSequence(profile?, track?)','Sequence → Convert to JS creates an editable score. Keep the Project driver and table files.'],
+    ['const ch = seq.track(CH1, base, bounded?)','Define each channel once. Keep the original address and bounds. Use Sequence Reference commands as methods, e.g. ch.OCTAVE(3). Use ch.label("loop") for a label.'],
+    ['seq.play()','Compile and start all channels on the driver clock. Stop ends playback. Run again after editing.'],
     ['gb.setInstrument(ch, source, options?)','Assign settings, a saved instrument object or a path such as "/instruments/Lead.json". Keyboard → Use in Code → Object copies the attack and pending edits. Other tables still come from this Project. Changes apply on the next note. Set releaseMs in settings or options.'],
     ['gb.noteOn(ch, note, {loop: false})','Play a name like "E3" or a MIDI number within the driver range. A new note replaces the previous one on that channel. Set loop to true to repeat inline volume rows.'],
     ['gb.noteOff(ch, {releaseMs: 8})','Release the channel. The optional fade overrides the instrument for this note. Use 0 for immediate REST. The fade is a Tetorica feature.'],
@@ -18,6 +21,7 @@ export const apiGroups=[
     ['await gb.playSfx(source)','Play a saved path or {ch1: [...], ch4: [...]}. Resolves when the effect ends or is replaced. Both channels start together.'],
     ['ch1: [{ticks, frequency, sweep, duty}]','Pulse SFX. Frequency is an 11-bit period code (0–2047). Optional sweep and duty are full NR10 and NR11 bytes.'],
     ['ch4: [{ticks, divisor, shift, width}]','Noise SFX. Divisor 0–7, shift 0–15, width 7 or 15. Alternatively supply the NR43 polynomial byte.'],
+    ['{loop: 3}, …, "ENDLOOP"','Repeat channel rows 1–15 or 256 times, including the first pass. Adventure also accepts {loop: "FOREVER"}. Use "END" to stop a channel explicitly.'],
     ['SFX · ticks, volume, direction, pace','CH1 / CH4 rows last 1–223 ticks in Sa・Ga 1, 1–238 elsewhere. Set volume 0–15, direction and pace, or one raw envelope byte.'],
     ['const voice = gb.instrument(source?)','Single-note preview. Defaults to CH1. Accepts an instrument path, or named table settings for Adventure and Sa・Ga 2.'],
     ['const attack = voice.noteOn(note)','Replaces the previous preview. Use gb.noteOn for independent channel playback.'],
