@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import {createDriverInstrument} from '../driver/apu.js';
-import {linkTables,newProject,tablePath} from './files.js';
+import {linkTables,newProject} from './files.js';
 import {instrumentPath,readInstrument} from './instruments.js';
 import {compileEffect} from './effects.js';
 import {savedEffect} from './effect_player.js';
@@ -105,6 +105,28 @@ export function channelVoice(fs,profile,ch,source,changes={}){
   if(explicitVolume)options.volume=volumeBytes(options.volume);
   const useProject=saved||Object.values(options).some(v=>typeof v==='string');
   const programs=linkTables(useProject?fs:newProject(profile));
+  // linkTables creates a private bank per channel. Keep edits local and reserve
+  // relocated ranges so subsequent inline setVolume/setWave calls avoid them.
+  if(saved&&source.tables!==undefined){
+    if(!Array.isArray(source.tables))throw Error('Expected an array of instrument tables');
+    const used=new Set();
+    for(const {kind,base,bytes} of source.tables){
+      if(!(legend?kind==='driver':['volume','vibrato','wave'].includes(kind))||
+          !Number.isInteger(base)||base<0||!Array.isArray(bytes)||!bytes.length||
+          base+bytes.length>programs.bank.length)throw Error('Invalid instrument table');
+      const end=base+bytes.length;
+      const existing=programs.find(kind,base);
+      if(existing?end>existing.end:programs.files.some(f=>base<f.end&&end>f.base))
+        throw Error('Overlapping instrument tables');
+      for(const [i,b] of bytes.entries()){
+        range('table byte',b);
+        if(used.has(base+i))throw Error('Overlapping instrument tables');
+        used.add(base+i);
+      }
+      programs.bank.set(bytes,base);
+      if(!existing)programs.files.push({kind,base,end});
+    }
+  }
   programs.legend=legend;
   // Explicit references use Project addresses, including the original redirects.
 
@@ -122,9 +144,11 @@ export function channelVoice(fs,profile,ch,source,changes={}){
       else throw Error('Expected Wave level 0/32/64/96');
     }else if(typeof value==='string'){
       const kind=legend?'driver':key;
-      const name=value.startsWith('/')?value.split('/').at(-1).split('.')[0]:value;
-      if(value.startsWith('/')&&value!==tablePath(kind,name))throw Error('Invalid '+kind+' table path');
-      n[key]=programs.resolveTable(kind,name.toUpperCase());
+      if(value.startsWith('/')){
+        const file=programs.files.find(f=>f.kind===kind&&f.path===value);
+        if(!file)throw Error('Invalid '+kind+' table path');
+        n[key]=file.base;
+      }else n[key]=programs.resolveTable(kind,value.toUpperCase());
     }else if(!Array.isArray(value)&&!(value instanceof Uint8Array))throw Error('Expected '+key+' table name or bytes');
   }
   if(!saved&&third&&useProject){

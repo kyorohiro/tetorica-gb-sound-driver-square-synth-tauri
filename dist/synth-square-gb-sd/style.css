@@ -21,7 +21,7 @@ input[type=range]{accent-color:#096259;display:block}footer{margin:16px 0}a{marg
 #keys{margin-top:10px}
 #firstUpdate{display:block;min-height:1.5em;white-space:nowrap;overflow-x:auto;margin-bottom:16px}
 #keyStatus{min-height:1.5em;margin:6px 0}
-#waveDraw{width:100%;height:130px;display:block;touch-action:none;cursor:crosshair;border-radius:6px;margin:8px 0}
+#waveDraw,.waveEdit canvas{width:100%;height:130px;display:block;touch-action:none;cursor:crosshair;border-radius:6px;margin:8px 0}
 #waveEditor{margin:12px 0;max-width:740px}
 #waveHex{display:block;margin:6px 0}
 #tableFiles,#sequenceFiles{margin-bottom:10px;overflow-wrap:anywhere}
@@ -329,8 +329,7 @@ h1 small{font-size:.56em;letter-spacing:0;white-space:nowrap}
 
 #projectCode{display:flex;flex-direction:column;flex:1;min-height:0;gap:8px}
 #codeEditor,#projectCode #codeText{flex:1;position:relative;min-height:220px;max-height:none;overflow:auto}
-#projectExamples{width:8em;max-width:100%}
-#codeExample,#codeInstrument{max-width: min(280px,100%)}
+#codeExample{max-width: min(280px,100%)}
 #codeStatus{overflow-wrap:anywhere}
 @media(max-width:670px),(max-height:540px){#codeEditor{flex:none;height:55dvh}}
 
@@ -378,3 +377,20 @@ h1 small{font-size:.56em;letter-spacing:0;white-space:nowrap}
 .keyExample{margin:4px 0}
 .keyExample summary{cursor:pointer;color:#095f54;font-weight:bold}
 .keyExample pre{white-space:pre-wrap;overflow-wrap:anywhere;user-select:all;margin:6px 0}
+
+.voiceEdit{border-block:1px solid #bacac5;padding:7px 0;margin:6px 0}
+.voiceEdit .settings,.voiceEdit .graphs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(175px,100%),1fr));gap:6px 12px}
+.voiceEdit label{display:grid;gap:3px;min-width:0;color:#405651;font-size:13px}
+.voiceEdit select{width:100%;text-overflow:ellipsis}
+.voiceEdit summary{margin-top:7px;cursor:pointer;color:#095f54;font-size:13px}
+.voiceEdit svg{display:block;background:#e4eee8;width:100%;height:42px;stroke:#086458;fill:none}
+.voiceEdit [role=status]{color:#845022}
+.voiceEdit .editTables summary{position:relative;padding-right:6em;overflow-wrap:anywhere}
+.playingStep{position:absolute;right:0;top:0;width:5.5em;text-align:center;border-radius:4px;font-variant-numeric:tabular-nums;background:#164b56;color:#adf5ff}
+.playingStep:empty{display:none}
+
+.spu-file-context-menu{z-index:10000;background:#fffef8;border:1px solid #b4b8b0;border-radius:8px;padding:4px;box-shadow:0 6px 24px #24313730}
+.spu-file-context-menu button{display:block;text-align:left;width:100%;border:0;padding:4px 12px;font-size:14px}
+.spu-file-context-menu button:enabled:is(:hover,:focus){background:#095f54;color:white}
+.spu-file-context-menu button:nth-child(5){border-top:1px solid #c2c6bd}
+#projectTree details details{margin-left:12px}

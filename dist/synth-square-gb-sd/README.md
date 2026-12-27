@@ -6,12 +6,29 @@ Game Boy のサウンドドライバーを調べ、自作音色の演奏に生�
 
 リポジトリのルートで `python3 -m http.server 8000 --directory docs` を実行し、[ローカル版](http://localhost:8000/synth-square-gb-sd/) を開く。docs 以下の相対パスで共有モジュールを使用する。配布用にはルートで `node scripts/package_itch_square_gb_sd.mjs 0.1.0` を実行。展開後の手順は ZIP 内の START.txt に記載。
 
+## Files
+
+ファイルやフォルダーの右クリック、または Shift+F10 でメニューを開く。Escape で閉じる。
+
+- **Duplicate / Rename… / Delete** で整理する。名前を変えても Code のパスや Sequence のテーブル名は書き換えない。操作を戻すには **Undo file operation** を使う。履歴は Project ごとに直近20操作まで。操作後に対象ファイルを編集した場合は上書きしない。
+- **New instrument…** は Keyboard の音色、Sequence で試奏中の NOTE、または現在の CH の最初の NOTE から作成する。共有表の編集中は Keyboard で先に保存または反映する。
+- **New folder…** や各ファイルの作成先は右クリックしたフォルダー。ファイル上なら同じ階層、Files 見出しならルートになる。例えば「自作/曲 A」の下に演奏.js、lead.json、hit.sfx、main.seq をまとめられる。**Rename…** に /別の場所/演奏.js と入力すれば移動できる。空フォルダーは ZIP 内の空の .keep で保持する。
+- テーブルも任意のフォルダーに置ける。同じ種類・同じ名前の表が複数ある場合は Sequence から番地で指定する。複製時は空き番地を割り当て、Volume と Vibrato の表内ループ先を移す。driver の生データ内の番地は変えない。project.json と index.js は削除・改名できず、Sequence は1件以上必要。
+
 ## Keyboard と Reference
 
 Project と GBS Analyzer で **Keyboard** を開き、停止中または Pause 中に試奏する。DMG Synth と同じ Guitar / Bass / Ukulele の配列で、画面のキーまたは対応する PC キーを使う。弦・フレット・オクターブ（−2〜+2）を切り替えられる。Sequence の試奏パネルと Sound Chip でも、同じ配列の PC キー（1〜0、Q〜P、A〜L、Z〜M）を使える。試奏は単音で、離鍵すると止まる。曲の再生位置やファイルは変わらない。
 
 - **Sound Driver** では CH と発音箇所（命令アドレスと PLAY 回）を選ぶ。Sequence で試奏対象を指定していればその発音を優先する。キーを押している間、発音時の設定で変調表を進める。音量表やハードウェアの設定によって途中で無音になることがある。取り込んだ表に不足があれば停止して表示する。[4作品の比較と追試](PROBES.md#held-note)。Unlimited の Project でも候補の抽出は先頭 120 秒まで。Sa・Ga 3 の CH4 はどのキーでも選択した NOISE を鳴らす。
-- Project の Files で保存音色を開き、Keyboard で試奏して **Use in Code → Copy JS** を押す。Code に貼り付けると同じ CH・音色・最後に押した音程を1拍鳴らせる。選択直後は MIDI 60。音色ファイルは同じ Project に必要。Reference → JS で音域を確認できる。
+- **Project → Keyboard → Sound Driver → Instrument** で選んだ発音をもとに、Duty、音量表、ビブラート表、波形などを変更して次の打鍵で試せる。作品と CH によって項目が異なる。Sa・Ga 1・3 の表は現在の曲と保存音色で用途が分かる参照先から選ぶ。**Reset** で選択時に戻る。音や CH を切り替える前に **Save as…** で別名保存する。元の Sequence と表は書き換えず、保存音色も同じ Project の表を参照する。
+- **Volume / Vibrato** のファイル名を開いて、グラフの棒を上下にドラッグする。左右キーで区間を選び、上下で値、Shift + 上下で長さを変えられる。Volume は上位4ビットだけ、Vibrato は符号付きの周期差を変更する。次の打鍵で試奏し、**Undo** で直前の変更を、**Reset** で音色を含む試行を取り消せる。
+- 試奏中は **水色が再生中の区間、オレンジが編集対象**。Volume と Vibrato は別々に進み、折りたたんでも見出しに `Step 1` からの番号が出る。表示範囲外へのジャンプは `Outside`。離鍵時に表示が消える。押したまま表を変更した場合も、そのまま鳴っている音と編集後の表が異なるため、次の打鍵から表示を再開する。
+- **Apply shared tables…** を確認すると、表示された Project 内の表を更新する。その表を参照する全曲・全音色に次回の再生から反映される。元の GBS ファイルは変わらない。長さを変えずに共有表を編集している間は **Save as…** は無効。別の音やタブに移る前に必要な変更を適用すること。
+- **CH3 → Wave RAM** で32点の波形をドラッグして描ける。左右キーで位置、上下キーで値（0〜15）を変更。編集中の波形は次の打鍵で反映する。
+- **Volume / Vibrato → + Step** は選択区間を直後に複製する。**Delete step** は選択区間を削除する。最後の1区間は削除できない。ループ先を削除すると次の区間（末尾なら直前）へ移す。区間数や戻り先が変わったときは **Save as…** で編集した表と音色を新規保存する。未編集の表は引き続き共有する。元の Sequence の参照先は変わらない。
+- 同じセクション内でループする表が対象。ジャンプのない断片は確認後、コピーの先頭に戻るループを付ける。外部へジャンプする表、空き領域が足りない場合、Sa・Ga 1 のマクロ番号に空きがない場合は区間数を変えて保存できない。
+- **Driver writes** は MIDI 60 を単音で保持した最初の96回の PLAY を試算する。Period（Noise は NR43）、初期音量または Wave 出力レベル、CH3 の発音時の Wave RAM を表示する。APU 内部の自動減衰や聴感上の音量は含まない。発音時に必要な表が欠ける候補には unavailable と表示する。途中で表が途切れると確認できた区間だけを描き、警告する。
+- Project の Files で保存音色を開き、Keyboard で試奏して **Use in Code → Copy JS** を押す。Code に貼り付けると同じ CH・音色・最後に押した音程を1拍鳴らせる。選択直後は MIDI 60。File は保存音色へのパスを使う。Object は発音開始時の設定と編集中のテーブルを含み、保存前の試奏にも使える。どちらも未変更のテーブルは同じ Project の番地を参照する。Reference → JS で音域を確認できる。
 - **Sound Chip** から Keyboard を開くと、その CH のレジスター設定を使って APU を直接鳴らす。音が出ない場合は出力先、音量、Wave のレベルを確認する。未対応の GBS ではこのモードのみ使える。
 - **Reference** は対応作品ごとに CH を選び、命令名・構文・説明・表示中の Opcode 表記を検索できる。例えば聖剣伝説の CH2 では TEMPO、CH3 では WAVE が見つかる。Reference の CH 選択は編集中の CH を変えない。
 
@@ -47,7 +64,7 @@ CH1・CH4 の表示が緑になると、効果音がその CH を制御してい
 
 **Keyboard → SFX** でファイル名の付いたボタンを押すか、表示された PC キーを押す。先頭は A。離しても最後まで鳴る。停止中と Pause 中は単独試奏で、Stop SFX または別の打鍵で止まる。曲の再生中は SFX タブの Trigger と同じ割り込みになる。
 
-**Code** から `/sfx/hit.sfx` を単独試奏する例。ファイル名は Insert path… から選べる。
+**Code** から `/sfx/hit.sfx` を単独試奏する例。playSfx の引数で引用符を入力すると Project の効果音パスを補完できる。
 
 ```js
 const gb = await useSoundChip("square-gb");
@@ -62,7 +79,7 @@ await gb.playSfx("/sfx/hit.sfx");
 
 **Sound Chip** で Code のレジスター書き込みを確認できる。音声生成時の値なので先読み分だけ音より先に表示されることがある。square-gb と gameboy を同時に使う場合、画面には直近に更新された側の APU を表示する。
 
-最初に **Code → Run** でドライバーの音を繰り返し弾ける。曲の再生は不要。Template または GBS から作成すると、`/index.js` と `/examples/square-gb.js` に同じ BPM 240 のサンプル、`/examples/sfx-noise.js` に効果音の例が入る。曲名の横の **Examples…** または Files で JS を開き、Code の **Run** で実行する。編集は選択中のファイルだけに保存される。
+最初に **Code → Run** でドライバーの音を繰り返し弾ける。曲の再生は不要。Template または GBS から作成すると、`/index.js` と `/examples/square-gb.js` に同じ BPM 240 のサンプル、`/examples/sfx-noise.js` に効果音の例が入る。**Code** のファイル選択 または Files で JS を開き、Code の **Run** で実行する。編集は選択中のファイルだけに保存される。
 
 ```js
 const gb = await useSoundChip("square-gb");
@@ -112,7 +129,7 @@ gb.noteOff(CH2, { releaseMs:0 });  // 今回だけフェードなし
 
 このフェードは Tetorica の Code 用。Stop、同じ CH の即時再発音、効果音の割り込みには適用しない。
 
-**Examples… → SFX · Noise** ではファイルを作らず効果音を試せる。次の例は2つの CH を同時に開始する。
+**Code → /examples/sfx-noise.js** ではファイルを作らず効果音を試せる。次の例は2つの CH を同時に開始する。
 
 ```js
 await gb.playSfx({
@@ -129,7 +146,7 @@ SFX の duty は NR11 の1バイト全体、frequency は11ビットの周期コ
 
 直接操作は別の APU を必要時に起動する TETORICA の機能。両方を併用しても同じ CH 番号の発音は互いに独立し、Mixer の CH ミュートと Master は共通。直接操作は短いブロックを先読みするので、サンプル単位の同期や Playground の schedule は対象外。
 
-**Run** で実行。**Stop** またはタブ移動で予約済みの音も止める。**Insert path…** はカーソル位置に引用符付きのパスを挿入する。補完と [型宣言のダウンロード](project-driver.d.ts) が使える。III の CH4 はキーによらず保存した Noise を鳴らす。
+**Run** で実行。**Stop** で予約済みの音も止める。再生中に Sound Chip タブで状態を確認できる。gb.setInstrument の第2引数、gb.instrument と gb.playSfx の第1引数で引用符を入力すると、対応する Project ファイルが候補に出る。補完と [型宣言のダウンロード](project-driver.d.ts) が使える。III の CH4 はキーによらず保存した Noise を鳴らす。
 
 コードの編集は Project に保存される。ZIP を読み込んでも自動実行しない。Run はブラウザー上で JavaScript を実行するので、信頼できる内容だけを実行すること。[実装と試験](PROBES.md#project-code)
 

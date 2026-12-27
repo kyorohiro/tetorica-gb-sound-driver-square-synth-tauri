@@ -1,4 +1,4 @@
-Tetorica GB Sound Driver Synth — Square Edition (Experimental) 0.1.10
+Tetorica GB Sound Driver Synth — Square Edition (Experimental) 0.1.11
 https://kyorohiro.itch.io/tetorica-gb-sound-driver-square-synth
 
 Run python3 -m http.server 8000 --bind 127.0.0.1 here and open http://127.0.0.1:8000/

@@ -48,11 +48,22 @@ export function bindTableEditor(field,base,read,preview){
   refresh();
 }
 
-export function tableGraph(root,write){
+export function tableGraph(root,write,resize){
   let base,volume,profile;
   const canvas=root.querySelector('canvas'),ctx=canvas.getContext('2d');
   const info=root.querySelector('code');
   const [prev,next,shorter,longer,lower,higher,undo]=root.querySelectorAll('button');
+  let add,remove;
+  if(resize){
+    add=document.createElement('button');
+    remove=document.createElement('button');
+    add.textContent='+ Step';remove.textContent='Delete step';
+    add.title='Duplicate the selected step after it';
+    undo.before(add,remove);
+    add.onclick=()=>rebuild(1);
+    remove.onclick=()=>rebuild(-1);
+  }
+  let playing;
   let bytes,parts,section=0,index=0,backup,drag;
   const offset=()=>parts[section].entries[index];
   const value=i=>readValue(bytes[i+1],volume);
@@ -84,6 +95,13 @@ export function tableGraph(root,write){
       ctx.fillStyle=j===i?'#ffbd73':'#91d5bb';
       ctx.fillRect(x,top-4,Math.max(1,w-2),8);
       ctx.fillRect(x,0,1,180);
+      if(playing===j){
+        ctx.fillStyle='#54e6ff38';
+        ctx.fillRect(x,0,w,180);
+        ctx.fillStyle='#54e6ff';
+        ctx.fillRect(x,0,Math.max(w,3),5);
+        ctx.fillRect(x,0,3,180);
+      }
       time+=bytes[j];
     }
     const v=value(i);
@@ -98,10 +116,12 @@ export function tableGraph(root,write){
     lower.disabled=v===(volume?0:-128);
     higher.disabled=v===(volume?15:127);
     undo.disabled=!backup;
+    if(resize)remove.disabled=entries.length===1;
   }
   function refresh(read,address,isVolume,start=0,driver){
     profile=driver;
     base=address;volume=isVolume;
+    playing=undefined;
     drag=backup=parts=null;
     section=index=0;
     try{
@@ -146,7 +166,17 @@ export function tableGraph(root,write){
   longer.onclick=()=>adjust(1,true);
   lower.onclick=()=>adjust(-1);
   higher.onclick=()=>adjust(1);
-  undo.onclick=()=>{if(backup&&!drag){bytes=backup;backup=null;save();}};
+  function rebuild(delta){
+    if(!parts||drag)return;
+    const next=delta?resize(bytes,index,delta):backup;
+    if(!next)return;
+    backup=delta?bytes:null;
+    bytes=next;
+    parts=sections(bytes,base,profile);
+    index=Math.min(index+(delta>0?1:0),parts[section].entries.length-1);
+    save();
+  }
+  undo.onclick=()=>{if(backup&&!drag)rebuild(0);};
   canvas.onkeydown=e=>{
     if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;
     e.preventDefault();
@@ -178,6 +208,13 @@ export function tableGraph(root,write){
   };
   canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{
     if(drag?.id===e.pointerId)drag=null;
+  };
+  refresh.highlight=entry=>{
+    if(!parts)return;
+    const step=parts[section].entries.indexOf(entry);
+    const current=step<0?undefined:entry;
+    if(playing!==current){playing=current;draw();}
+    return step<0?null:step+1;
   };
   return refresh;
 }

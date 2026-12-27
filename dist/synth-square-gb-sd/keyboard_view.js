@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
+import {bindInstrumentEditor} from './project/instrument_editor.js';
 import {chipOutput} from './chip_output.js';
 import {createFretboardState,createFretboardLayout,renderFretboardControls,buildKeyboard,
   setInstrument,setFretPosition,setStringWindowIndex} from '../synth/synth_keyboard.js';
@@ -42,7 +43,18 @@ export function createPerformanceKeys(){
 
 // Schedule small batches on the audio clock. Keep the fractional frame
 // remainder across batches and cancel every queued node on key release.
-export function holdNote({context,apu},instrument,midi,fail){
+export function holdNote({context,apu},instrument,midi,fail,monitor){
+  // Driver reads happen ahead of playback. Schedule visual changes at the
+  // same sample offsets as the APU, including gaps between audio buffers.
+  const queue=[];
+  let animation,last;
+  function paint(){
+    animation=undefined;
+    let current;
+    while(queue.length&&queue[0].time<=context.currentTime)current=queue.shift();
+    if(current)monitor.display(current.position);
+    if(queue.length)animation=requestAnimationFrame(paint);
+  }
   const nodes=new Set();
   let timer,elapsed=0,next,closed=false;
   function send(writes){
@@ -52,6 +64,8 @@ export function holdNote({context,apu},instrument,midi,fail){
     if(closed)return;
     closed=true;
     clearTimeout(timer);
+    if(animation!==undefined)cancelAnimationFrame(animation);
+    monitor?.display();
     for(const node of nodes){node.onended=null;node.stop();node.disconnect();}
     nodes.clear();
     try{send(instrument.noteOff());}catch(error){fail(error);}
@@ -59,10 +73,18 @@ export function holdNote({context,apu},instrument,midi,fail){
   function pump(){
     if(closed)return;
     try{
-      const start=frame(elapsed);
+      const start=frame(elapsed),changes=[];
+
       const buffer=context.createBuffer(apu.outputs,frame(elapsed+4)-start,44100);
       for(let i=0;i<4;i++,elapsed++){
         send(elapsed?instrument.tick():instrument.noteOn(midi));
+        if(monitor){
+          const position=monitor.read();
+          if(position!==last){
+            changes.push({time:(frame(elapsed)-start)/44100,position});
+            last=position;
+          }
+        }
         apu.render(buffer,frame(elapsed+1)-frame(elapsed),frame(elapsed)-start);
       }
       const node=context.createBufferSource();
@@ -72,6 +94,12 @@ export function holdNote({context,apu},instrument,midi,fail){
       next=Math.max(next??0,context.currentTime);
       node.start(next);
       nodes.add(node);
+      if(changes.length){
+        // A background tab can suspend animation frames.
+        while(queue.length>1&&queue[1].time<=context.currentTime)queue.shift();
+        for(const change of changes){change.time+=next;queue.push(change);}
+        if(animation===undefined)animation=requestAnimationFrame(paint);
+      }
       next+=buffer.duration;
       timer=setTimeout(pump,Math.max(0,(next-context.currentTime-.05)*1000));
     }catch(error){stop();fail(error);}
@@ -80,20 +108,30 @@ export function holdNote({context,apu},instrument,midi,fail){
   return stop;
 }
 
-export function instrumentExample({ch,instrumentPath},midi=60){
+export function instrumentExample({ch,instrumentPath},midi=60,source=instrumentPath){
   return [
     'const gb = await useSoundChip("square-gb");',
-    'gb.setInstrument(CH'+ch+', '+JSON.stringify(instrumentPath)+');',
+    'gb.setInstrument(CH'+ch+', '+JSON.stringify(source,null,2)+');',
     'gb.noteOn(CH'+ch+', '+midi+');',
     'await beat(1);',
     'gb.noteOff(CH'+ch+');'
   ].join('\n');
 }
 
-export function bindPerformance(root,{chip,audio,driver,shortcuts,effectKeys}){
+export function bindPerformance(root,{chip,audio,driver,shortcuts,effectKeys,saveVoice}){
   root.innerHTML=`<div class="row"><div class="modeSwitch"><button>Sound Driver</button><button>Sound Chip</button></div>
     <div class="channels"></div><select aria-label="Note source"></select></div>
+    <div class="voiceEdit" hidden>
+      <div class="row"><strong>Instrument</strong><button class="reset">Reset</button>
+      <button class="save">Save as…</button><span role="status"></span></div>
+      <div class="settings"></div>
+      <div class="editTables"></div>
+      <button class="applyTables" hidden>Apply shared tables…</button>
+      <details><summary>Driver writes · 96 PLAY calls · MIDI 60</summary><div class="graphs"></div></details>
+    </div>
     <details hidden class="keyExample"><summary>Use in Code</summary>
+      <label>Source <select aria-label="JS source"><option>File</option><option>Object</option></select></label>
+      <small>Uses shared tables in this Project. Object includes unsaved edits.</small>
       <pre></pre><button>Copy JS</button> <span role="status"></span></details>
     <p></p>
     <div class="row"><div class="instrument"></div><div class="position"></div><div class="strings"></div></div>
@@ -103,12 +141,27 @@ export function bindPerformance(root,{chip,audio,driver,shortcuts,effectKeys}){
   const get=s=>root.querySelector(s),keys=get('.board'),choice=get('select'),status=get('output');
   const [sd,apuMode]=root.querySelectorAll('.modeSwitch button');
   const example=get('.keyExample'),snippet=get('.keyExample pre'),message=get('.keyExample span');
-  function updateExample(midi){
-    const note=notes[choice.selectedIndex];
-    example.hidden=!note?.instrumentPath;
-    if(example.hidden)example.open=false;
-    snippet.textContent=example.hidden?'':instrumentExample(note,midi);
-    message.textContent='';
+  const editor=saveVoice&&bindInstrumentEditor(get('.voiceEdit'),(note,files)=>{
+    const path=saveVoice(note,files);
+    if(path)show(false,false,path);
+  },()=>updateExample());
+  const format=get('.keyExample select'),copy=get('.keyExample button');
+  let lastKey=60,preferObject=false;
+  format.onchange=()=>{preferObject=format.value==='Object';updateExample();format.blur();};
+  function updateExample(midi=lastKey){
+    lastKey=midi;
+    const note=editor?.note;
+    example.hidden=!note;
+    snippet.textContent=message.textContent='';
+    if(!note){example.open=false;return;}
+    const file=note.instrumentPath&&!editor.dirty&&note===notes[choice.selectedIndex];
+    format.options[0].disabled=!file;
+    format.value=file&&!preferObject?'File':'Object';
+    try{
+      const source=format.value==='File'?note.instrumentPath:editor.object();
+      snippet.textContent=instrumentExample(note,midi,source);
+      copy.disabled=false;
+    }catch(e){copy.disabled=true;message.textContent=e.message;}
   }
   get('.keyExample button').onclick=async()=>{
     const source=snippet.textContent;
@@ -144,12 +197,12 @@ export function bindPerformance(root,{chip,audio,driver,shortcuts,effectKeys}){
     function fail(error){if(token===owner){release();status.textContent=error.message;}}
     if(direct)return chip.play(midi,fail);
     try{
-      const instrument=data.instrument(notes[choice.selectedIndex]);
+      const {voice,monitor}=editor?.note?editor.performance():{voice:data.instrument(notes[choice.selectedIndex])};
       updateExample(midi);
       const ready=await audio(()=>owner===token,2);
       if(token!==owner)return;
       if(!ready)return release();
-      token.stop=holdNote(ready,instrument,midi,fail);
+      token.stop=holdNote(ready,voice,midi,fail,monitor);
     }catch(error){fail(error);}
   }
   function render(){
@@ -176,7 +229,7 @@ export function bindPerformance(root,{chip,audio,driver,shortcuts,effectKeys}){
   }
   lower.onclick=()=>{octave--;render();};
   higher.onclick=()=>{octave++;render();};
-  choice.onchange=()=>{release();data.selected=notes[choice.selectedIndex];updateExample();choice.blur();};
+  choice.onchange=()=>{release();data.selected=notes[choice.selectedIndex];editor?.select(data.selected,data);updateExample(60);choice.blur();};
   function refresh(){
     status.textContent='';
     notes=direct?[]:data.notes.filter(n=>n.ch===ch);
@@ -189,7 +242,8 @@ export function bindPerformance(root,{chip,audio,driver,shortcuts,effectKeys}){
       if(selected?.ch!==ch)return n.call<=data.call;
       return !selected.instrumentPath&&n.address===selected.address&&n.call===selected.call;
     }));
-    updateExample();
+    editor?.select(notes[choice.selectedIndex],data);
+    updateExample(60);
     const v=chip.registers(),i=ch-1;
     const muted=!(v[21]&(17<<i))||!(v[5*i+2]&(ch===3?96:248));
     get('p').textContent=busy?'Pause or stop playback to audition.':direct?
@@ -243,7 +297,11 @@ export function bindPerformance(root,{chip,audio,driver,shortcuts,effectKeys}){
   window.addEventListener('keyup',e=>up(e.code));
   window.addEventListener('blur',release);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)release();});
-  return {show,release,transport(state){
+  return {show,release,currentAttack(){
+    if(root.closest('[hidden]')||direct||effects||!editor?.note)return;
+    if(editor.dirty)throw Error('Save or apply the table edits in Keyboard first.');
+    return editor.object().attack;
+  },transport(state){
     pads?.transport(state);
     busy=['Playing','Loading','Code'].includes(state);
     if(effects)return;

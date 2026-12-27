@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // An executed attack with shared project tables. No score or APU recording.
 const format='tetorica-square-gb-instrument-1';
-export const instrumentPath=/^\/instruments\/[\p{L}\p{N}_-][\p{L}\p{N}\p{M}_ -]{0,47}\.json$/u;
+import {instrumentPath,destination} from './paths.js';
+export {instrumentPath};
 
 export function readInstrument(file,profile){
   const {path,data}=file;
@@ -41,9 +42,17 @@ export function readInstrument(file,profile){
   return {...n,instrumentPath:path};
 }
 
+export function instrumentObject(profile,{instrumentPath,...attack},tables=[]){
+  const value={format,profile,attack};
+  readInstrument({path:'Keyboard',data:JSON.stringify(value)},profile);
+  if(tables.length)value.tables=tables;
+  return value;
+}
+
 export function instrumentFile(name,profile,attack){
-  const path='/instruments/'+name.trim().normalize('NFC')+'.json';
-  if(!instrumentPath.test(path))throw Error('Use 1–48 letters, digits, spaces, _ or -');
+  if(!name.trim()||name.split('/').includes('..'))throw Error('Enter a file name with letters or digits');
+  const path=destination('/instruments/',name,'.json');
+  if(!instrumentPath.test(path))throw Error('Reserved file name');
   if(profile==='ffl1'&&!attack.panCursor)throw Error('Extend the analysis window to include the attack');
   const file={path,data:JSON.stringify({format,profile,attack},null,2)};
   readInstrument(file,profile);
