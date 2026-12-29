@@ -40,7 +40,7 @@ fn main() {
                       });
                       worker.terminate();
                       if (!report.trace?.frames?.length) throw Error(report.error||'GBS Worker trace');
-                      document.querySelector('[data-path="/sequences/main.seq"]').click();
+                      document.querySelector('[data-path="/sequences/01-field.seq"]').click();
                       for(let n=0;n<100&&!document.querySelector('#projectEditor .monaco-editor');n++)
                         await new Promise(resolve=>setTimeout(resolve,50));
                       if(!document.querySelector('#projectEditor .monaco-editor'))throw Error('Monaco');

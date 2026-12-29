@@ -1,6 +1,6 @@
 {
   "productName": "Tetorica GB Sound Driver Synth - Square Edition",
-  "version": "0.1.14",
+  "version": "0.1.15",
   "identifier": "net.tetorica.gb-sound-driver-square-synth",
   "build": {
     "frontendDist": "../dist",

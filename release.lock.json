@@ -1,10 +1,10 @@
 {
-  "archive": "tetorica-gb-sound-driver-square-synth_0.1.14_itch.zip",
+  "archive": "tetorica-gb-sound-driver-square-synth_0.1.15_itch.zip",
   "files": {
-    "START.txt": "2708f6799841b5a08ff4528654791e8d3e5e9dc2e3b655cd809b4435fda52831",
+    "START.txt": "a98d4a2529e172286c058525a7421b0ff1d74ca7948ea71f3c23ad2b210930cd",
     "generated/gameboy_apu_wasm.js": "5c305a34fe19f0a61a00a5cad2b50eb0cda8a332730ba3959b710a7a62de6b38",
     "generated/gameboy_apu_wasm.wasm": "3f92aa1807670e44858ded9685c98541c1ec4efbb329887145864888ae4855ab",
-    "index.html": "a6cee2ba63a2f3f3a142d9dacf912b0803a7672de6b02c35547f614dd27ccbf3",
+    "index.html": "bb67e142d5354bd5760b9982f85e0f821712d2e2c635c404d67e916c86d33c65",
     "js/gameboyapu.js": "b7013f7a5464647b1598e5e6b59433dfb6a23469a6f3e7584eb81b47148cc031",
     "js/gameboyapuaudioengine.js": "66f21d542393e907690019fb64ee66fa36382d0e44e917c397e878b00d42fa67",
     "js/gameboysynth.js": "32066bb478f7e3eb88f1790a67b0dbea680facfa02d8d67f4d310505147a12af",
@@ -94,7 +94,7 @@
     "synth-square-gb-sd/file_controls.js": "bdfcde15992eb2da967ce9431e581d0f552346cde7ce8b5acb614df68d8ee0c5",
     "synth-square-gb-sd/flow.js": "2378a722593216ecd02ccdeb500bc9729796c9c357e696f03a359d6be9f97fe3",
     "synth-square-gb-sd/flow_player.js": "5df86c674608624f6942411402e3bf60043fc86fa533e3bb5f8f251334112202",
-    "synth-square-gb-sd/index.html": "fa7cc52e9a2c8f188aa30e69ff0394bd178ae0ab2a7adb57affb1da826072c01",
+    "synth-square-gb-sd/index.html": "fb300d6bcd69e0feade11e039077925339a7630f895637baaa27fb1642645dbd",
     "synth-square-gb-sd/instrument.js": "7be6358a8a44d9c64815bfe38c94e2f5ed1e6c03864006a9d857ea2f282806ca",
     "synth-square-gb-sd/keyboard.js": "6455d7994c7dda14b0ddb8e3370ca03f529900ea7a5763a2be7e0ecbf08c6c76",
     "synth-square-gb-sd/keyboard_view.js": "8909f55116ac2676b7fa3c9866f075602ea0f2adc0bb03fa83084d47764906c8",
@@ -134,7 +134,7 @@
     "synth-square-gb-sd/project/resize_tables.js": "d45cc9e888bdb391aa013c7617c9ed3a228ab503c0fb319443be66cf1662593a",
     "synth-square-gb-sd/project/sequence_js.js": "b686da1af2c70c10e0b03f88314ec50b9952a1c8a63c09ef7b9d6dbf1d3d386f",
     "synth-square-gb-sd/project/storage.js": "4688be6751607a23ad326081b7f138bacc4b74344e1e540dd343b0f03a9d1b18",
-    "synth-square-gb-sd/project/view.js": "daeb27ad82cdcf0a1447b394288490e26bb08a91e4c5c66ef18c60d1a52c213c",
+    "synth-square-gb-sd/project/view.js": "fb2ef5e1121ae4ac5bec8dbb0fb29b51e7950db37a5fb581cce4e489b845f0a7",
     "synth-square-gb-sd/sequence.js": "a623430385eec9b78870fb922d8d93ca618aa1706d65691482f855877e0feaec",
     "synth-square-gb-sd/sequence_files.js": "0f4fe2e345e8e350554ca8ad32c79b8c91d16b06099eddaf1ae33523c52acfb4",
     "synth-square-gb-sd/sequence_monitor.js": "554c68830a93362cc0a8171e052d05f7fe2b93366770113164f2ef3ce0e08b9d",
@@ -172,6 +172,6 @@
     "vgm_analyzer/gbs/driver.js": "ab774448781312fc4ac4e1b9e46e16305f6c78ff458600b18dbc07d6ecf85f52",
     "vgm_analyzer/stored_zip.js": "da8f0c8d533f23a180c0d287f04287262394be97145048c26bff21644b0038fc"
   },
-  "sha256": "13a0e6fed8d71eceff14a6f0ca21ad142d4751060394ad87729331e0e8169eaf",
-  "version": "0.1.14"
+  "sha256": "5252fb8372e22a7e06a869ca0fd17140a7e8703c18d300dec990ce3955d96673",
+  "version": "0.1.15"
 }
